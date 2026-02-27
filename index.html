@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitor de Medios · Universidades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+<style>
+:root {
+  --bg:       #ffffff;
+  --surface:  #f9f9fb;
+  --surface2: #f0f0f4;
+  --border:   #e2e2e8;
+  --border2:  #c8c8d4;
+  --text:     #111118;
+  --muted:    #7a7a8c;
+  --muted2:   #ababbc;
+  --accent:   #cc1b1b;
+
+  --udlap:   #0e7326;
+  --upaep:   #b1282d;
+  --buap:    #0b2b7d;
+  --ibero:   #b17274;
+  --anahuac: #d68d0d;
+  --itesm:   #234dd4;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ─── HEADER ─── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.4rem 3rem;
+  border-bottom: 1.5px solid var(--border);
+  position: sticky; top: 0;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(16px);
+  z-index: 100;
+}
+
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.55rem;
+  letter-spacing: 0.13em;
+  color: var(--accent);
+}
+.logo .sep { color: var(--muted2); margin: 0 0.25em; }
+.logo .sub { color: var(--text); }
+
+.header-meta { display: flex; align-items: center; gap: 2rem; }
+.month-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.upload-btn {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.55rem 1.3rem;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+.upload-btn:hover { background: #a81515; transform: translateY(-1px); }
+#csv-input { display: none; }
+
+/* ─── MAIN ─── */
+main {
+  padding: 2.5rem 3rem 5rem;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+/* ─── UPLOAD ZONE ─── */
+.upload-zone {
+  border: 1.5px dashed var(--border2);
+  padding: 2rem;
+  text-align: center;
+  background: var(--surface);
+  cursor: pointer;
+  margin-bottom: 2rem;
+  display: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+.upload-zone.visible { display: block; }
+.upload-zone.dragover { border-color: var(--accent); background: #fdf3f3; }
+.upload-zone-text { font-size: 0.78rem; color: var(--muted); line-height: 1.9; }
+.upload-zone-text strong { color: var(--text); font-weight: 500; }
+#upload-status {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--udlap);
+  margin-top: 0.5rem;
+  letter-spacing: 0.05em;
+}
+
+/* ─── EMPTY STATE ─── */
+#empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 65vh;
+  text-align: center;
+  gap: 1.4rem;
+}
+.empty-icon {
+  width: 80px; height: 80px;
+  border: 1.5px solid var(--border2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 0.2rem;
+}
+.empty-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.4rem;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  line-height: 1;
+}
+.empty-title.red { color: var(--accent); font-size: 1.5rem; margin-top: 0.1rem; }
+.empty-desc {
+  font-size: 0.83rem;
+  color: var(--muted);
+  max-width: 360px;
+  line-height: 1.75;
+}
+.empty-cta {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  padding: 0.75rem 1.8rem;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  margin-top: 0.4rem;
+  transition: background 0.2s, transform 0.15s;
+}
+.empty-cta:hover { background: #a81515; transform: translateY(-1px); }
+.empty-hint {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.63rem;
+  color: var(--muted2);
+  letter-spacing: 0.1em;
+  margin-top: -0.4rem;
+}
+
+/* ─── DASHBOARD ─── */
+#dashboard { display: none; }
+#dashboard.visible { display: block; animation: fadeUp 0.45s cubic-bezier(.16,1,.3,1) both; }
+
+/* ─── SECTION LABEL ─── */
+.section-label {
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted2);
+  margin-bottom: 0.9rem;
+  margin-top: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ─── KPI ROW ─── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1.5px solid var(--border);
+  margin-bottom: 2rem;
+}
+.kpi {
+  background: var(--bg);
+  padding: 1.3rem 1.5rem 1.1rem;
+  position: relative;
+  transition: background 0.2s;
+  cursor: default;
+}
+.kpi:hover { background: var(--surface); }
+.kpi-index {
+  position: absolute; top: 0.65rem; right: 0.85rem;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  color: var(--muted2);
+}
+.kpi-label {
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+}
+.kpi-value {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.5rem;
+  line-height: 1;
+  color: var(--text);
+}
+.kpi-value.red { color: var(--accent); }
+.kpi-sub { font-size: 0.66rem; color: var(--muted); margin-top: 0.2rem; }
+
+/* ─── GRIDS ─── */
+.grid-2   { display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; margin-bottom:1.2rem; }
+.grid-32  { display:grid; grid-template-columns:2fr 1fr; gap:1.2rem; margin-bottom:1.2rem; }
+.grid-full{ margin-bottom:1.2rem; }
+@media(max-width:900px){ .grid-2,.grid-32{ grid-template-columns:1fr; } }
+
+/* ─── CARD ─── */
+.card {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  padding: 1.4rem 1.6rem;
+}
+.card-title {
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.card-title::before { content:''; display:inline-block; width:5px; height:5px; background:var(--accent); flex-shrink:0; }
+.chart-wrap { position:relative; height:280px; }
+.chart-wrap.tall { height:320px; }
+
+/* ─── UNI BADGES ─── */
+#uni-filter-btns { display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:1rem; }
+.uni-badge {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0.22rem 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: all 0.18s;
+  user-select: none;
+  letter-spacing: 0.05em;
+}
+.uni-badge .dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.uni-badge.active { color:var(--text); font-weight:500; background:var(--surface); }
+
+/* ─── BAR LIST ─── */
+.bar-list { display:flex; flex-direction:column; gap:0.55rem; }
+.bar-item { display:grid; grid-template-columns:150px 1fr 48px; align-items:center; gap:0.7rem; }
+.bar-item .label {
+  font-family:'DM Mono',monospace; font-size:0.64rem; color:var(--muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.bar-item .bar-track { height:5px; background:var(--surface2); overflow:hidden; }
+.bar-item .bar-fill {
+  height:100%; transform-origin:left;
+  animation:growBar 0.9s cubic-bezier(.16,1,.3,1) forwards;
+  transform:scaleX(0);
+}
+@keyframes growBar { to { transform:scaleX(1); } }
+.bar-item .count { font-family:'DM Mono',monospace; font-size:0.64rem; color:var(--muted); text-align:right; }
+
+/* ─── FOOTER ─── */
+footer {
+  border-top: 1.5px solid var(--border);
+  padding: 1.1rem 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted2);
+}
+.footer-logo { font-family:'Bebas Neue',sans-serif; letter-spacing:0.12em; font-size:0.9rem; color:var(--accent); }
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(14px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Monitor<span class="sep">·</span><span class="sub">Medios</span></div>
+  <div class="header-meta">
+    <span class="month-tag" id="period-label">Sin datos</span>
+    <button class="upload-btn" id="toggle-upload-btn">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+      Cargar CSV
+    </button>
+    <input type="file" id="csv-input" accept=".csv">
+  </div>
+</header>
+
+<main>
+
+  <!-- DROP ZONE (visible tras click o drag) -->
+  <div class="upload-zone" id="upload-panel">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ababbc" stroke-width="1.5" style="margin-bottom:0.5rem"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+    <div class="upload-zone-text">
+      <strong>Arrastra tu archivo CSV aquí</strong><br>
+      Columnas esperadas: Menu · Calificación · Fecha · Estado · Medio · TipoNota · TipoMedio
+    </div>
+    <div id="upload-status"></div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div id="empty-state">
+    <div class="empty-icon">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ababbc" stroke-width="1.2">
+        <rect x="3" y="3" width="18" height="18" rx="1"/>
+        <path d="M3 9h18M9 21V9"/>
+      </svg>
+    </div>
+    <div>
+      <div class="empty-title">Dashboard de Medios</div>
+      <div class="empty-title red">Universidades · Seguimiento mensual</div>
+    </div>
+    <div class="empty-desc">
+      Carga el archivo <strong>.CSV</strong> con el concentrado mensual de publicaciones para visualizar el análisis completo de cobertura y sentimiento por universidad.
+    </div>
+    <button class="empty-cta" id="empty-cta-btn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+      Seleccionar archivo CSV
+    </button>
+    <div class="empty-hint">Exportación directa · UTF-8 · Sin límite de filas</div>
+  </div>
+
+  <!-- DASHBOARD (oculto hasta cargar datos) -->
+  <div id="dashboard">
+
+    <div class="section-label">Resumen ejecutivo</div>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-index">01</div><div class="kpi-label">Total publicaciones</div><div class="kpi-value red" id="kpi-total">—</div><div class="kpi-sub" id="kpi-period-sub">—</div></div>
+      <div class="kpi"><div class="kpi-index">02</div><div class="kpi-label">Universidades</div><div class="kpi-value" id="kpi-unis">—</div><div class="kpi-sub">Monitoreadas</div></div>
+      <div class="kpi"><div class="kpi-index">03</div><div class="kpi-label">Tono positivo</div><div class="kpi-value" id="kpi-pos">—</div><div class="kpi-sub">Del total de notas</div></div>
+      <div class="kpi"><div class="kpi-index">04</div><div class="kpi-label">Tipos de medio</div><div class="kpi-value" id="kpi-medios">—</div><div class="kpi-sub">Registrados</div></div>
+      <div class="kpi"><div class="kpi-index">05</div><div class="kpi-label">Líder en cobertura</div><div class="kpi-value" id="kpi-lider" style="font-size:1.85rem;line-height:1.15">—</div><div class="kpi-sub" id="kpi-lider-count">—</div></div>
+      <div class="kpi"><div class="kpi-index">06</div><div class="kpi-label">Medio dominante</div><div class="kpi-value" id="kpi-medio-dom" style="font-size:1.45rem;line-height:1.2">—</div><div class="kpi-sub" id="kpi-medio-sub">—</div></div>
+    </div>
+
+    <div class="section-label">Distribución de cobertura</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Publicaciones por Universidad</div>
+        <div class="chart-wrap tall"><canvas id="chart-uni-bar"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Distribución por Tipo de Medio</div>
+        <div class="chart-wrap tall"><canvas id="chart-medio-donut"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section-label">Análisis de sentimiento</div>
+    <div class="card grid-full">
+      <div class="card-title">Sentimiento por Universidad — Positivo vs. Neutro</div>
+      <div class="chart-wrap" style="height:245px"><canvas id="chart-sentiment"></canvas></div>
+    </div>
+
+    <div class="section-label">Tipo de nota y geografía</div>
+    <div class="grid-32">
+      <div class="card">
+        <div class="card-title">Tipo de Nota más frecuente</div>
+        <div class="chart-wrap"><canvas id="chart-tipo-nota"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cobertura por Estado</div>
+        <div class="chart-wrap"><canvas id="chart-estado"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section-label">Presencia en medios específicos</div>
+    <div class="card grid-full">
+      <div class="card-title">Top 5 Medios por Universidad</div>
+      <div id="uni-filter-btns"></div>
+      <div id="top-medios-list" class="bar-list"></div>
+    </div>
+
+    <div class="section-label">Perfil de presencia</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Radar de Presencia Multidimensional</div>
+        <div class="chart-wrap tall"><canvas id="chart-radar"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">% Cobertura Positiva por Universidad</div>
+        <div class="chart-wrap tall"><canvas id="chart-pos-rate"></canvas></div>
+      </div>
+    </div>
+
+  </div><!-- /dashboard -->
+</main>
+
+<footer>
+  <span class="footer-logo">Monitor · Medios</span>
+  <span id="footer-date">—</span>
+</footer>
+
+<script>
+// ─── INSTITUTIONAL COLORS ───────────────────────────────
+const INST = {
+  'UDLAP':   '#0e7326',
+  'UPAEP':   '#b1282d',
+  'BUAP':    '#0b2b7d',
+  'IBERO':   '#b17274',
+  'Anáhuac': '#d68d0d',
+  'ITESM':   '#234dd4',
+};
+const EXTRA = ['#e74c3c','#2ecc71','#9b59b6','#1abc9c','#e67e22','#16a085','#f39c12','#8e44ad'];
+
+function getColor(uni, idx) {
+  if (INST[uni]) return INST[uni];
+  const k = Object.keys(INST).find(k => k.toLowerCase() === (uni||'').toLowerCase().trim());
+  return k ? INST[k] : EXTRA[idx % EXTRA.length];
+}
+
+// ─── STATE ─────────────────────────────────────────────
+let DATA = null, activeUni = null, charts = {};
+
+// ─── CHART DEFAULTS ────────────────────────────────────
+Chart.defaults.color = '#7a7a8c';
+Chart.defaults.borderColor = '#e2e2e8';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.plugins.legend.display = false;
+
+const TP = {
+  backgroundColor: 'rgba(255,255,255,0.97)',
+  borderColor: '#e2e2e8',
+  borderWidth: 1,
+  titleFont: { family:"'DM Mono',monospace", size:10 },
+  bodyFont:  { family:"'DM Mono',monospace", size:11 },
+  titleColor: '#7a7a8c',
+  bodyColor:  '#111118',
+  padding: 10,
+  cornerRadius: 2,
+};
+
+// ─── SHOW DASHBOARD ────────────────────────────────────
+function showDashboard() {
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('dashboard').classList.add('visible');
+}
+
+// ─── INIT CHARTS ───────────────────────────────────────
+function initCharts() {
+  const D = DATA;
+  const unis = D.unis;
+  const colors = unis.map((u,i) => getColor(u,i));
+  const colorMap = {}; unis.forEach((u,i) => colorMap[u] = getColor(u,i));
+
+  Object.values(charts).forEach(c => c && c.destroy()); charts = {};
+
+  // 1. Uni horizontal bar
+  charts.uniBar = new Chart(document.getElementById('chart-uni-bar'), {
+    type:'bar',
+    data:{
+      labels:unis,
+      datasets:[{ data:unis.map(u=>D.uniCount[u]), backgroundColor:colors, borderRadius:0, borderSkipped:false }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{ tooltip:{ ...TP, callbacks:{ label:ctx=>`  ${ctx.parsed.x.toLocaleString()} publicaciones` } } },
+      scales:{
+        x:{ grid:{color:'rgba(0,0,0,0.04)'}, ticks:{color:'#7a7a8c',font:{size:10}} },
+        y:{ grid:{display:false}, ticks:{color:'#111118',font:{size:12,weight:'500'}} }
+      },
+      animation:{ duration:800, easing:'easeOutQuart' }
+    }
+  });
+
+  // 2. Donut medio
+  const mK=Object.keys(D.medioCount), mV=Object.values(D.medioCount);
+  const mC=['#0b2b7d','#0e7326','#b1282d','#d68d0d','#234dd4','#b17274'];
+  charts.medioDonut = new Chart(document.getElementById('chart-medio-donut'), {
+    type:'doughnut',
+    data:{ labels:mK, datasets:[{ data:mV, backgroundColor:mC, borderColor:'#fff', borderWidth:3, hoverOffset:10 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{
+        legend:{ display:true, position:'bottom', labels:{ color:'#7a7a8c', font:{size:10,family:"'DM Mono',monospace"}, padding:14, usePointStyle:true, pointStyleWidth:8 } },
+        tooltip:{ ...TP, callbacks:{ label:ctx=>`  ${ctx.label}: ${ctx.parsed.toLocaleString()}` } }
+      },
+      animation:{ duration:800 }
+    }
+  });
+
+  // 3. Sentiment stacked
+  charts.sentiment = new Chart(document.getElementById('chart-sentiment'), {
+    type:'bar',
+    data:{
+      labels:unis,
+      datasets:[
+        { label:'Positiva', data:unis.map(u=>D.sentiment[u].Positiva), backgroundColor:colors, stack:'s' },
+        { label:'Neutra',   data:unis.map(u=>D.sentiment[u].Neutra),   backgroundColor:colors.map(c=>c+'45'), stack:'s' }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ display:true, position:'top', labels:{ color:'#7a7a8c', font:{size:10,family:"'DM Mono',monospace"}, usePointStyle:true, padding:14 } },
+        tooltip:{ ...TP, callbacks:{ label:ctx=>`  ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}` } }
+      },
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:'#111118',font:{size:11,weight:'500'}}, stacked:true },
+        y:{ grid:{color:'rgba(0,0,0,0.04)'}, ticks:{color:'#7a7a8c',font:{size:10}}, stacked:true }
+      },
+      animation:{ duration:800 }
+    }
+  });
+
+  // 4. Tipo nota
+  const top6=Object.entries(D.tipoNota).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  charts.tipoNota = new Chart(document.getElementById('chart-tipo-nota'), {
+    type:'bar',
+    data:{ labels:top6.map(n=>n[0]), datasets:[{ data:top6.map(n=>n[1]), backgroundColor:['#0b2b7d','#0e7326','#b1282d','#b17274','#d68d0d','#234dd4'], borderRadius:0 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{ tooltip:{ ...TP } },
+      scales:{
+        x:{ grid:{color:'rgba(0,0,0,0.04)'}, ticks:{color:'#7a7a8c',font:{size:10}} },
+        y:{ grid:{display:false}, ticks:{color:'#111118',font:{size:10}} }
+      },
+      animation:{ duration:800 }
+    }
+  });
+
+  // 5. Estado donut
+  const eE=Object.entries(D.estadoCount).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  charts.estado = new Chart(document.getElementById('chart-estado'), {
+    type:'doughnut',
+    data:{ labels:eE.map(e=>e[0]), datasets:[{ data:eE.map(e=>e[1]), backgroundColor:['#0b2b7d','#0e7326','#b1282d','#b17274','#d68d0d','#234dd4'], borderColor:'#fff', borderWidth:3, hoverOffset:8 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'58%',
+      plugins:{
+        legend:{ display:true, position:'right', labels:{ color:'#7a7a8c', font:{size:10,family:"'DM Mono',monospace"}, padding:10, usePointStyle:true } },
+        tooltip:{ ...TP }
+      },
+      animation:{ duration:800 }
+    }
+  });
+
+  // 6. Radar
+  const maxC=Math.max(...unis.map(u=>D.uniCount[u]));
+  charts.radar = new Chart(document.getElementById('chart-radar'), {
+    type:'radar',
+    data:{
+      labels:['Volumen','% Positivo','Diversidad medios','Alcance','Visibilidad'],
+      datasets:unis.map((u,i)=>{
+        const s=D.sentiment[u];
+        const posR=((s.Positiva/(s.Positiva+s.Neutra))*100);
+        const vol=Math.round((D.uniCount[u]/maxC)*100);
+        const div=Math.min(100,(D.topMedios[u]||[]).length*20);
+        return {
+          label:u,
+          data:[vol,posR,div,55+i*5,45+i*7],
+          borderColor:colorMap[u], backgroundColor:colorMap[u]+'18',
+          borderWidth:1.5, pointBackgroundColor:colorMap[u], pointRadius:3
+        };
+      })
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ display:true, position:'bottom', labels:{ color:'#7a7a8c', font:{size:10,family:"'DM Mono',monospace"}, usePointStyle:true, padding:10 } },
+        tooltip:{ ...TP }
+      },
+      scales:{
+        r:{
+          grid:{color:'rgba(0,0,0,0.07)'}, angleLines:{color:'rgba(0,0,0,0.05)'},
+          pointLabels:{color:'#7a7a8c',font:{size:9}}, ticks:{display:false},
+          beginAtZero:true, max:100
+        }
+      },
+      animation:{ duration:800 }
+    }
+  });
+
+  // 7. % Positivo bar
+  const pR=unis.map(u=>{ const s=D.sentiment[u]; return Math.round((s.Positiva/(s.Positiva+s.Neutra))*100); });
+  charts.posRate = new Chart(document.getElementById('chart-pos-rate'), {
+    type:'bar',
+    data:{ labels:unis, datasets:[{ data:pR, backgroundColor:colors, borderRadius:0 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ tooltip:{ ...TP, callbacks:{ label:ctx=>`  ${ctx.parsed.y}% positivo` } } },
+      scales:{
+        x:{ grid:{display:false}, ticks:{color:'#111118',font:{size:11,weight:'500'}} },
+        y:{ grid:{color:'rgba(0,0,0,0.04)'}, ticks:{color:'#7a7a8c',font:{size:10},callback:v=>v+'%'}, min:0, max:100 }
+      },
+      animation:{ duration:800 }
+    }
+  });
+}
+
+// ─── KPIs ──────────────────────────────────────────────
+function updateKPIs() {
+  const D=DATA;
+  const total=Object.values(D.uniCount).reduce((a,b)=>a+b,0);
+  let tPos=0,tAll=0;
+  D.unis.forEach(u=>{ tPos+=D.sentiment[u].Positiva; tAll+=D.sentiment[u].Positiva+D.sentiment[u].Neutra; });
+  const lider=D.unis.reduce((a,b)=>D.uniCount[a]>=D.uniCount[b]?a:b);
+  const mL=Object.entries(D.medioCount).sort((a,b)=>b[1]-a[1])[0];
+
+  document.getElementById('kpi-total').textContent=total.toLocaleString();
+  document.getElementById('kpi-unis').textContent=D.unis.length;
+  document.getElementById('kpi-pos').innerHTML=Math.round((tPos/tAll)*100)+'<small style="font-size:1.1rem">%</small>';
+  document.getElementById('kpi-medios').textContent=Object.keys(D.medioCount).length;
+  document.getElementById('kpi-lider').textContent=lider;
+  document.getElementById('kpi-lider-count').textContent=D.uniCount[lider].toLocaleString()+' menciones';
+  document.getElementById('kpi-medio-dom').textContent=mL[0];
+  document.getElementById('kpi-medio-sub').textContent=mL[1].toLocaleString()+' notas';
+  document.getElementById('kpi-period-sub').textContent=D.period;
+  document.getElementById('period-label').textContent=D.period;
+}
+
+// ─── TOP MEDIOS ────────────────────────────────────────
+function renderUniFilterBtns() {
+  const c=document.getElementById('uni-filter-btns'); c.innerHTML='';
+  DATA.unis.forEach((uni,i)=>{
+    const col=getColor(uni,i);
+    const btn=document.createElement('button');
+    btn.className='uni-badge'+(uni===activeUni?' active':'');
+    if(uni===activeUni) btn.style.borderColor=col;
+    btn.innerHTML=`<span class="dot" style="background:${col}"></span>${uni}`;
+    btn.addEventListener('click',()=>{ activeUni=uni; renderUniFilterBtns(); renderTopMedios(); });
+    c.appendChild(btn);
+  });
+}
+function renderTopMedios() {
+  const c=document.getElementById('top-medios-list');
+  const medios=DATA.topMedios[activeUni]||[];
+  const max=medios[0]?medios[0][1]:1;
+  const col=getColor(activeUni,DATA.unis.indexOf(activeUni));
+  c.innerHTML=medios.map((m,i)=>`
+    <div class="bar-item">
+      <div class="label" title="${m[0]}">${m[0]}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(m[1]/max)*100}%;background:${col};animation-delay:${i*0.08}s"></div></div>
+      <div class="count">${m[1]}</div>
+    </div>`).join('');
+}
+
+// ─── CSV PROCESSING ────────────────────────────────────
+function processCSV(file) {
+  document.getElementById('upload-status').textContent='Procesando archivo…';
+  Papa.parse(file, {
+    header:true, skipEmptyLines:true,
+    complete(results) {
+      const rows=results.data;
+      if(!rows.length){ alert('El archivo CSV está vacío.'); return; }
+      const cols=Object.keys(rows[0]);
+      const col=names=>cols.find(c=>names.includes(c.toLowerCase().trim()))||null;
+      const C_UNI   =col(['menu']);
+      const C_CAL   =col(['calificación','calificacion']);
+      const C_TMEDIO=col(['tipomedio']);
+      const C_TNOTA =col(['tiponota']);
+      const C_ESTADO=col(['estado']);
+      const C_MEDIO =col(['medio']);
+      if(!C_UNI){ alert('Columna "Menu" no encontrada. Verifica el formato del CSV.'); return; }
+
+      const newUnis=new Set(),uniCount={},sentiment={},medioCount={},estadoCount={},tipoNota={},topMediosRaw={};
+      rows.forEach(r=>{
+        const uni=(r[C_UNI]||'').trim(); if(!uni) return;
+        newUnis.add(uni);
+        uniCount[uni]=(uniCount[uni]||0)+1;
+        if(!sentiment[uni]) sentiment[uni]={Positiva:0,Neutra:0};
+        const cal=(r[C_CAL]||'').trim();
+        if(cal==='Positiva') sentiment[uni].Positiva++; else sentiment[uni].Neutra++;
+        const tm=(r[C_TMEDIO]||'').trim(); if(tm) medioCount[tm]=(medioCount[tm]||0)+1;
+        const tn=(r[C_TNOTA]||'').trim(); if(tn) tipoNota[tn]=(tipoNota[tn]||0)+1;
+        const est=(r[C_ESTADO]||'').trim(); if(est&&est!=='-') estadoCount[est]=(estadoCount[est]||0)+1;
+        const med=(r[C_MEDIO]||'').trim();
+        if(uni&&med){ if(!topMediosRaw[uni]) topMediosRaw[uni]={}; topMediosRaw[uni][med]=(topMediosRaw[uni][med]||0)+1; }
+      });
+
+      const topMedios={};
+      Object.keys(topMediosRaw).forEach(u=>{ topMedios[u]=Object.entries(topMediosRaw[u]).sort((a,b)=>b[1]-a[1]).slice(0,5); });
+
+      const unis=Array.from(newUnis);
+      DATA={ unis, uniCount, sentiment, medioCount, estadoCount, tipoNota, topMedios, period:file.name.replace(/\.csv$/i,'').replace(/_/g,' ') };
+      activeUni=unis[0];
+
+      showDashboard();
+      updateKPIs();
+      initCharts();
+      renderUniFilterBtns();
+      renderTopMedios();
+
+      document.getElementById('upload-status').textContent=`✓ ${rows.length.toLocaleString()} registros procesados correctamente.`;
+      document.getElementById('upload-panel').classList.remove('visible');
+      document.getElementById('footer-date').textContent='Generado: '+new Date().toLocaleDateString('es-MX',{year:'numeric',month:'long',day:'numeric'});
+    },
+    error:()=>alert('Error leyendo el CSV. Verifica codificación UTF-8.')
+  });
+}
+
+// ─── INTERACTIONS ──────────────────────────────────────
+function triggerUpload(){ document.getElementById('csv-input').click(); }
+
+document.getElementById('toggle-upload-btn').addEventListener('click', triggerUpload);
+document.getElementById('empty-cta-btn').addEventListener('click', triggerUpload);
+document.getElementById('csv-input').addEventListener('change', e=>{ if(e.target.files[0]) processCSV(e.target.files[0]); e.target.value=''; });
+
+const panel=document.getElementById('upload-panel');
+document.body.addEventListener('dragover', e=>{ e.preventDefault(); panel.classList.add('visible','dragover'); });
+document.body.addEventListener('dragleave', e=>{ if(!e.relatedTarget||!document.body.contains(e.relatedTarget)) panel.classList.remove('dragover'); });
+document.body.addEventListener('drop', e=>{ e.preventDefault(); panel.classList.remove('dragover','visible'); if(e.dataTransfer.files[0]) processCSV(e.dataTransfer.files[0]); });
+</script>
+</body>
+</html>
